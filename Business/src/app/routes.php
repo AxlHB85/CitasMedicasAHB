@@ -1,9 +1,10 @@
 <?php
 namespace App\controllers;
 
+use App\Middleware\RoleMiddleware;
 use Slim\Routing\RouteCollectorProxy;
 
-$app->group('/api', function(RouteCollectorProxy $api) {
+$app->group('/api', function(RouteCollectorProxy $api) use ($app) {
     $api->group('/auth', function(RouteCollectorProxy $endpoint) {
         $endpoint->post('/login', Auth::class . ':login');
         $endpoint->delete('/loggout/{id}', Auth::class . ':loggout');
@@ -23,10 +24,25 @@ $app->group('/api', function(RouteCollectorProxy $api) {
         $endpoint->put('/{id}', Paciente::class . ':update');
         $endpoint->delete('/{id}', Paciente::class . ':delete');
     });
-    $api->group('/citas', function(RouteCollectorProxy $endpoint) {
-        $endpoint->get('/paciente/{id}', Citas::class . ':readPaciente');
-        $endpoint->get('/medico/{id}', Citas::class . ':readMedico');
-        $endpoint->post('', Citas::class . ':create');
-        $endpoint->put('/{id}', Citas::class . ':update');
+    $api->group('/citas', function(RouteCollectorProxy $endpoint) use ($app) {
+        $responseFactory = $app->getResponseFactory();
+        $endpoint->get('/filter/{offset}/{limit}', Citas::class . ':filter')
+            ->add(new RoleMiddleware([1], $responseFactory));
+        $endpoint->get('/mis-citas', Citas::class . ':readMisCitas')
+            ->add(new RoleMiddleware([2, 3], $responseFactory));
+        $endpoint->get('/paciente/{id}', Citas::class . ':readPaciente')
+            ->add(new RoleMiddleware([1, 3], $responseFactory));
+        $endpoint->get('/medico/{id}', Citas::class . ':readMedico')
+            ->add(new RoleMiddleware([1, 2], $responseFactory));
+        $endpoint->post('', Citas::class . ':create')
+            ->add(new RoleMiddleware([1], $responseFactory));
+        $endpoint->put('/{id}', Citas::class . ':update')
+            ->add(new RoleMiddleware([1], $responseFactory));
+        $endpoint->patch('/cancel/{id}', Citas::class . ':cancel')
+            ->add(new RoleMiddleware([1, 3], $responseFactory));
+        $endpoint->patch('/estado/{id}', Citas::class . ':updateEstado')
+            ->add(new RoleMiddleware([1, 2], $responseFactory));
+        $endpoint->delete('/{id}', Citas::class . ':delete')
+            ->add(new RoleMiddleware([1], $responseFactory));
     });
 });

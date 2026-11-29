@@ -54,6 +54,41 @@ final class CitasValidatorTest extends TestCase
         self::assertSame([], $this->validator->validateUpdate(['motivo' => 'Consulta']));
     }
 
+    public function testRejectsPastAppointmentDateOnCreateAndUpdate(): void
+    {
+        $pastDate = date('Y-m-d H:i:s', strtotime('-1 day'));
+
+        self::assertArrayHasKey('fecha_hora', $this->validator->validateCreate([
+            ...$this->validAppointment(),
+            'fecha_hora' => $pastDate,
+        ]));
+        self::assertArrayHasKey('fecha_hora', $this->validator->validateUpdate(['fecha_hora' => $pastDate]));
+    }
+
+    public function testRejectsReasonLongerThan500Characters(): void
+    {
+        $appointment = $this->validAppointment();
+        $appointment['motivo'] = str_repeat('a', 501);
+
+        self::assertArrayHasKey('motivo', $this->validator->validateCreate($appointment));
+        self::assertArrayHasKey('motivo', $this->validator->validateUpdate(['motivo' => str_repeat('a', 501)]));
+    }
+
+    public function testValidatesPaginationAndAppointmentFilters(): void
+    {
+        self::assertSame([], $this->validator->validateFilter([
+            'estado' => 'Programada',
+            'medico_id' => '2',
+        ], '0', '20'));
+        self::assertArrayHasKey('limit', $this->validator->validateFilter([], 0, 101));
+    }
+
+    public function testOnlyAllowsSupportedAppointmentStateChanges(): void
+    {
+        self::assertSame([], $this->validator->validateEstado(['estado' => 'Completada']));
+        self::assertArrayHasKey('estado', $this->validator->validateEstado(['estado' => 'Programada']));
+    }
+
     public function testRejectsAnUpdateWithoutAllowedFields(): void
     {
         self::assertArrayHasKey('body', $this->validator->validateUpdate([]));
@@ -94,7 +129,7 @@ final class CitasValidatorTest extends TestCase
         return [
             'paciente_id' => 1,
             'medico_id' => 2,
-            'fecha_hora' => '2026-10-15 10:00:00',
+            'fecha_hora' => date('Y-m-d H:i:s', strtotime('+1 day')),
             'motivo' => 'Consulta general',
         ];
     }

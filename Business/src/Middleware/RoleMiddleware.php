@@ -21,7 +21,9 @@ final class RoleMiddleware implements MiddlewareInterface
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
         $token = $request->getAttribute('token');
-        $rolId = is_object($token) ? ($token->rol_id ?? null) : null;
+        $rolId = is_array($token)
+            ? ($token['rol_id'] ?? null)
+            : (is_object($token) ? ($token->rol_id ?? null) : null);
 
         if (!is_int($rolId) || !in_array($rolId, $this->rolesPermitidos, true)) {
             $response = $this->responseFactory->createResponse(403);

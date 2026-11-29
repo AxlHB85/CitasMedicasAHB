@@ -34,10 +34,16 @@ final class CitasValidator
 
         if (!$this->isValidDateTime($data['fecha_hora'] ?? null)) {
             $errors['fecha_hora'] = 'Debe tener el formato Y-m-d H:i:s.';
+        } elseif (new \DateTimeImmutable($data['fecha_hora']) <= new \DateTimeImmutable()) {
+            $errors['fecha_hora'] = 'La fecha y hora deben ser futuras.';
         }
 
-        if (array_key_exists('motivo', $data) && $data['motivo'] !== null && !is_string($data['motivo'])) {
-            $errors['motivo'] = 'El motivo debe ser texto o null.';
+        if (array_key_exists('motivo', $data) && $data['motivo'] !== null) {
+            if (!is_string($data['motivo'])) {
+                $errors['motivo'] = 'El motivo debe ser texto o null.';
+            } elseif (mb_strlen($data['motivo']) > 500) {
+                $errors['motivo'] = 'El motivo no puede exceder 500 caracteres.';
+            }
         }
 
         return $errors;
@@ -67,15 +73,69 @@ final class CitasValidator
             }
         }
 
-        if (array_key_exists('fecha_hora', $data) && !$this->isValidDateTime($data['fecha_hora'])) {
-            $errors['fecha_hora'] = 'Debe tener el formato Y-m-d H:i:s.';
+        if (array_key_exists('fecha_hora', $data)) {
+            if (!$this->isValidDateTime($data['fecha_hora'])) {
+                $errors['fecha_hora'] = 'Debe tener el formato Y-m-d H:i:s.';
+            } elseif (new \DateTimeImmutable($data['fecha_hora']) <= new \DateTimeImmutable()) {
+                $errors['fecha_hora'] = 'La fecha y hora deben ser futuras.';
+            }
         }
 
-        if (array_key_exists('motivo', $data) && $data['motivo'] !== null && !is_string($data['motivo'])) {
-            $errors['motivo'] = 'El motivo debe ser texto o null.';
+        if (array_key_exists('motivo', $data) && $data['motivo'] !== null) {
+            if (!is_string($data['motivo'])) {
+                $errors['motivo'] = 'El motivo debe ser texto o null.';
+            } elseif (mb_strlen($data['motivo']) > 500) {
+                $errors['motivo'] = 'El motivo no puede exceder 500 caracteres.';
+            }
         }
 
         return $errors;
+    }
+
+    public function validateFilter(array $params, mixed $offset, mixed $limit): array
+    {
+        $errors = [];
+        $allowedParams = ['estado', 'paciente_id', 'medico_id', 'fecha_desde', 'fecha_hasta'];
+        $validatedOffset = filter_var($offset, FILTER_VALIDATE_INT);
+        $validatedLimit = filter_var($limit, FILTER_VALIDATE_INT);
+
+        foreach (array_diff(array_keys($params), $allowedParams) as $field) {
+            $errors[$field] = 'Este filtro no está permitido.';
+        }
+        if ($validatedOffset === false || $validatedOffset < 0) {
+            $errors['offset'] = 'Debe ser un entero mayor o igual a 0.';
+        }
+        if ($validatedLimit === false || $validatedLimit < 1 || $validatedLimit > 100) {
+            $errors['limit'] = 'Debe ser un entero entre 1 y 100.';
+        }
+
+        if (isset($params['estado']) && !in_array($params['estado'], ['Programada', 'Completada', 'Cancelada'], true)) {
+            $errors['estado'] = 'El estado de la cita no es válido.';
+        }
+        foreach (['paciente_id', 'medico_id'] as $field) {
+            if (isset($params[$field])) {
+                $validatedId = filter_var($params[$field], FILTER_VALIDATE_INT);
+                if ($validatedId === false || $validatedId < 1) {
+                    $errors[$field] = 'Debe ser un entero positivo.';
+                }
+            }
+        }
+        foreach (['fecha_desde', 'fecha_hasta'] as $field) {
+            if (isset($params[$field]) && !$this->isValidDateTime($params[$field])) {
+                $errors[$field] = 'Debe tener el formato Y-m-d H:i:s.';
+            }
+        }
+
+        return $errors;
+    }
+
+    public function validateEstado(array $data): array
+    {
+        if (array_keys($data) !== ['estado'] || !in_array($data['estado'] ?? null, ['Completada', 'Cancelada'], true)) {
+            return ['estado' => 'Solo se permite cambiar el estado a Completada o Cancelada.'];
+        }
+
+        return [];
     }
 
     private function isValidDateTime(mixed $value): bool

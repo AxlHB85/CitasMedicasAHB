@@ -38,12 +38,14 @@ $app->group('/api', function(RouteCollectorProxy $api) {
         $endpoint->delete('/{id}', Paciente::class . ':delete');
     });
     $api->group('/citas', function(RouteCollectorProxy $endpoint) {
+        $endpoint->get('/filter/{offset}/{limit}', Citas::class . ':filter');
+        $endpoint->get('/mis-citas', Citas::class . ':readMisCitas');
         $endpoint->get('/paciente/{id}', Citas::class . ':readPaciente');
         $endpoint->get('/medico/{id}', Citas::class . ':readMedico');
         $endpoint->post('', Citas::class . ':create');
-        $endpoint->put('/{id}', Citas::class . ':update'); //modificar cita: fecha/hora, doctor, paciente
-        $endpoint->patch('/cancel/{id}', Citas::class . ':cancel'); //cancelar cita
-        $endpoint->patch('/estado/{id}', Citas::class . ':updateEstado'); //actualizar estado de la cita
+        $endpoint->put('/{id}', Citas::class . ':update');
+        $endpoint->patch('/cancel/{id}', Citas::class . ':cancel');
+        $endpoint->patch('/estado/{id}', Citas::class . ':updateEstado');
         $endpoint->delete('/{id}', Citas::class . ':delete');
     });
 });
