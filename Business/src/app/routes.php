@@ -35,12 +35,18 @@ $app->group('/api', function(RouteCollectorProxy $api) use ($app) {
         $endpoint->delete('/{id}', Administrador::class . ':delete')
             ->add(new RoleMiddleware([1], $responseFactory));
     });
-    $api->group('/pacientes', function(RouteCollectorProxy $endpoint) {
-        $endpoint->get('[/{id}]', Paciente::class . ':read');
-        $endpoint->get('/filter/{offset}/{limit}', Paciente::class . ':filter');
-        $endpoint->post('', Paciente::class . ':create');
-        $endpoint->put('/{id}', Paciente::class . ':update');
-        $endpoint->delete('/{id}', Paciente::class . ':delete');
+    $api->group('/pacientes', function(RouteCollectorProxy $endpoint) use ($app) {
+        $responseFactory = $app->getResponseFactory();
+        $endpoint->get('[/{id}]', Paciente::class . ':read')
+            ->add(new RoleMiddleware([1], $responseFactory));
+        $endpoint->get('/filter/{offset}/{limit}', Paciente::class . ':filter')
+            ->add(new RoleMiddleware([1], $responseFactory));
+        $endpoint->post('', Paciente::class . ':create')
+            ->add(new RoleMiddleware([1], $responseFactory));
+        $endpoint->put('/{id}', Paciente::class . ':update')
+            ->add(new RoleMiddleware([1], $responseFactory));
+        $endpoint->delete('/{id}', Paciente::class . ':delete')
+            ->add(new RoleMiddleware([1], $responseFactory));
     });
     $api->group('/citas', function(RouteCollectorProxy $endpoint) use ($app) {
         $responseFactory = $app->getResponseFactory();

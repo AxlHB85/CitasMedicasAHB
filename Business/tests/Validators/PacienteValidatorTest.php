@@ -45,6 +45,30 @@ final class PacienteValidatorTest extends TestCase
         self::assertSame([], $this->validator->validate($patient));
     }
 
+    public function testAcceptsPartialUpdateAndEmptyOptionalPhone(): void
+    {
+        self::assertSame([], $this->validator->validateUpdate([
+            'cedula' => '123456789',
+            'nombre_completo' => 'Maria Elena Rodriguez',
+            'telefono' => '',
+        ]));
+    }
+
+    public function testRejectsEmptyAndUnsupportedUpdates(): void
+    {
+        self::assertArrayHasKey('body', $this->validator->validateUpdate([]));
+        self::assertArrayHasKey('username', $this->validator->validateUpdate(['username' => 'maria123']));
+    }
+
+    public function testRejectsImpossibleBirthDate(): void
+    {
+        $patient = $this->validPatient();
+        $patient['fecha_nacimiento'] = '2024-02-31';
+
+        self::assertArrayHasKey('fecha_nacimiento', $this->validator->validate($patient));
+        self::assertArrayHasKey('fecha_nacimiento', $this->validator->validateUpdate($patient));
+    }
+
     #[DataProvider('invalidFieldProvider')]
     public function testRejectsInvalidFields(string $field, mixed $value): void
     {
@@ -62,6 +86,7 @@ final class PacienteValidatorTest extends TestCase
             'invalid birth date' => ['fecha_nacimiento', 'not-a-date'],
             'invalid username characters' => ['username', 'Maria_123'],
             'password without a symbol' => ['password', 'Clave123'],
+            'password over maximum length' => ['password', 'Clave123#Abcdefgh'],
             'phone containing a space instead of a digit' => ['telefono', '2222- 333'],
         ];
     }

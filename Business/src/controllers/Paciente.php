@@ -81,11 +81,26 @@ class Paciente {
 
     public function update(Request $request, Response $response, array $args): Response {
         try {
+            $id = filter_var($args['id'] ?? null, FILTER_VALIDATE_INT);
+            if ($id === false || $id < 1) {
+                return $this->json($response, ['errors' => ['id' => 'Debe ser un entero positivo.']], 422);
+            }
+
+            $request->getBody()->rewind();
+            $data = json_decode((string) $request->getBody(), true);
+            if (!is_array($data) || json_last_error() !== JSON_ERROR_NONE) {
+                return $this->json($response, ['errors' => ['body' => 'Debe enviar un objeto JSON válido']], 422);
+            }
+            $errors = (new PacienteValidator())->validateUpdate($data);
+            if ($errors !== []) {
+                return $this->json($response, ['errors' => $errors], 422);
+            }
+
             $dataService = $this->container->get(DataService::class);
-            $body = (string) $request->getBody();
-            $upstream = $dataService->put('pacientes/' . rawurlencode($args['id']), $body);
-
-
+            $upstream = $dataService->put(
+                'pacientes/' . rawurlencode((string) $id),
+                json_encode($data, JSON_THROW_ON_ERROR)
+            );
             return $this->proxy($response, $upstream);
 
         } catch (ConnectException){
@@ -98,9 +113,14 @@ class Paciente {
 
     public function delete(Request $request, Response $response, array $args): Response {
         try {
+            $id = filter_var($args['id'] ?? null, FILTER_VALIDATE_INT);
+            if ($id === false || $id < 1) {
+                return $this->json($response, ['errors' => ['id' => 'Debe ser un entero positivo.']], 422);
+            }
+
             $dataService = $this->container->get(DataService::class);
             
-            $upstream = $dataService->delete('pacientes/' . rawurlencode($args['id']));
+            $upstream = $dataService->delete('pacientes/' . rawurlencode((string) $id));
 
             return $this->proxy($response, $upstream);
 

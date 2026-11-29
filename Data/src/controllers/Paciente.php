@@ -17,9 +17,14 @@ class Paciente {
     public function read(Request $request, Response $response, array $args): Response {
         $this->container->get('eloquent');
         if (isset($args['id'])) {
+            $id = filter_var($args['id'], FILTER_VALIDATE_INT);
+            if ($id === false || $id < 1) {
+                return $this->json($response, ['errors' => ['id' => 'Debe ser un entero positivo.']], 422);
+            }
+
             $paciente = PacienteModel::query()
                 ->select(['id', 'cedula', 'nombre_completo', 'fecha_nacimiento', 'telefono'])
-                ->find($args['id']);
+                ->find($id);
             if ($paciente === null) {
                 return $this->json($response, ['error' => 'Paciente no encontrado.'], 404);
             }
@@ -88,23 +93,22 @@ class Paciente {
         $data = is_array($data) ? $data : [];
 
         $errors = [];
-        $cedula  = trim((string) ($data['cedula'] ?? ''));
-        $fullName = trim((string) ($data['nombre_completo'] ?? ''));
-        $birth_date = trim((string) ($data['fecha_nacimiento'] ?? ''));
-        $phone = isset($data['telefono']) ? trim((string) $data['telefono']) : null;
-        
-        $username = trim((string) ($data['username'] ?? ''));
-        $password = (string) ($data['password'] ?? '');
-        
+        $cedula = is_string($data['cedula'] ?? null) ? trim($data['cedula']) : '';
+        $fullName = is_string($data['nombre_completo'] ?? null) ? trim($data['nombre_completo']) : '';
+        $birth_date = is_string($data['fecha_nacimiento'] ?? null) ? trim($data['fecha_nacimiento']) : '';
+        $phoneValue = $data['telefono'] ?? null;
+        $phone = is_string($phoneValue) ? trim($phoneValue) : null;
+        $username = is_string($data['username'] ?? null) ? trim($data['username']) : '';
+        $password = is_string($data['password'] ?? null) ? $data['password'] : '';
 
-        if ($cedula === '' || mb_strlen($cedula) > 20) {
-            $errors['cedula'] = 'Es obligatoria y debe tener máximo 20 caracteres.';
+        if (!preg_match('/^(?:[1-9][0-9]{8}|5[0-9]{11})$/', $cedula)) {
+            $errors['cedula'] = 'La cédula debe tener 9 dígitos o DIMEX de 12 dígitos iniciando con 5.';
         }
         if ($fullName === '' || mb_strlen($fullName) > 150) {
             $errors['nombre_completo'] = 'Es obligatorio y debe tener máximo 150 caracteres.';
         }
-        if ($birth_date === '' || !strtotime($birth_date)) {
-            $errors['fecha_nacimiento'] = 'Es obligatoria y debe ser una fecha válida.';
+        if (!$this->fechaValida($birth_date)) {
+            $errors['fecha_nacimiento'] = 'Debe ser una fecha válida con formato Y-m-d.';
         }
 
         if ($username === '' || mb_strlen($username) > 50) {
@@ -113,7 +117,9 @@ class Paciente {
         if (mb_strlen($password) < 8) {
             $errors['password'] = 'Debe tener al menos 8 caracteres.';
         }
-        if ($phone !== null && $phone === '') {
+        if (array_key_exists('telefono', $data) && $phoneValue !== null && !is_string($phoneValue)) {
+            $errors['telefono'] = 'Debe ser texto o null.';
+        } elseif ($phone !== null && $phone === '') {
             $phone = null;
         } elseif ($phone !== null && mb_strlen($phone) > 20) {
             $errors['telefono'] = 'Debe tener máximo 20 caracteres.';
@@ -160,89 +166,164 @@ class Paciente {
             }
             throw $exception;
         }
-        return $this->json($response, ['data' => $paciente->toArray()], 201);
+        return $this->json($response, [
+            'data' => [
+                'id' => $paciente->id,
+                'cedula' => $paciente->cedula,
+                'nombre_completo' => $paciente->nombre_completo,
+                'fecha_nacimiento' => $paciente->fecha_nacimiento,
+                'telefono' => $paciente->telefono,
+            ],
+        ], 201);
     }
 
     public function update(Request $request, Response $response, array $args): Response {
-        // Implementation for updating a Paciente record would go here.
-        $eloquent = $this->container->get('eloquent');
-        if (isset($args['id'])) {
-            $paciente = PacienteModel::find($args['id']);
+        $this->container->get('eloquent');
+        $id = filter_var($args['id'] ?? null, FILTER_VALIDATE_INT);
+        if ($id === false || $id === null || $id < 1) {
+            return $this->json($response, ['errors' => ['id' => 'Debe ser un entero positivo.']], 422);
+        }
 
-            if ($paciente === null) {
-                return $this->json($response, ['error' => 'Paciente no encontrado.'], 404);
+        $paciente = PacienteModel::find($id);
+        if ($paciente === null) {
+            return $this->json($response, ['error' => 'Paciente no encontrado.'], 404);
+        }
+
+        $data = $request->getParsedBody();
+        $data = is_array($data) ? $data : [];
+        $allowedFields = ['cedula', 'nombre_completo', 'fecha_nacimiento', 'telefono'];
+        $errors = [];
+
+        foreach (array_diff(array_keys($data), $allowedFields) as $field) {
+            $errors[$field] = 'Este campo no se puede actualizar.';
+        }
+        if (array_intersect(array_keys($data), $allowedFields) === []) {
+            $errors['body'] = 'Debe indicar al menos un campo válido para actualizar.';
+        }
+        if (array_key_exists('cedula', $data)) {
+            $cedula = is_string($data['cedula']) ? trim($data['cedula']) : '';
+            if (!preg_match('/^(?:[1-9][0-9]{8}|5[0-9]{11})$/', $cedula)) {
+                $errors['cedula'] = 'La cédula debe tener 9 dígitos o DIMEX de 12 dígitos iniciando con 5.';
+            } else {
+                $paciente->cedula = $cedula;
             }
-
-            $data = $request->getParsedBody();
-            $data = is_array($data) ? $data : [];
-/*             var_dump($data); // Debugging line to inspect the parsed body data
-            die(); // Stop execution for debugging purposes */
-
-            if (isset($data['nombre_completo'])) {
-                $fullName = trim((string) $data['nombre_completo']);
-                if ($fullName === '' || mb_strlen($fullName) > 150) {
-                    return $this->json($response, ['error' => 'Nombre completo inválido.'], 422);
-                }
+        }
+        if (array_key_exists('nombre_completo', $data)) {
+            $fullName = is_string($data['nombre_completo']) ? trim($data['nombre_completo']) : '';
+            if ($fullName === '' || mb_strlen($fullName) > 150) {
+                $errors['nombre_completo'] = 'Nombre completo inválido.';
+            } else {
                 $paciente->nombre_completo = $fullName;
             }
-            if (isset($data['telefono'])) {
-                $phone = trim((string) $data['telefono']);
-                if ($phone !== '' && mb_strlen($phone) > 20) {
-                    return $this->json($response, ['error' => 'Teléfono inválido.'], 422);
-                }
-                $paciente->telefono = $phone !== '' ? $phone : null;
-            }
-            if (isset($data['fecha_nacimiento'])) {
-                $birth_date = trim((string) $data['fecha_nacimiento']);
-                if ($birth_date === '' || !\DateTime::createFromFormat('Y-m-d', $birth_date)) {
-                    return $this->json($response, ['error' => 'Fecha de nacimiento inválida.'], 422);
-                }
-                $paciente->fecha_nacimiento = $birth_date;
-            }
-
-            $paciente->save();
-
-            return $this->json($response, ['data' => $paciente->toArray()], 200);
         }
+        if (array_key_exists('telefono', $data)) {
+            $phone = $data['telefono'];
+            if ($phone !== null && !is_string($phone)) {
+                $errors['telefono'] = 'Teléfono inválido.';
+            } else {
+                $phone = is_string($phone) ? trim($phone) : null;
+                if ($phone !== null && mb_strlen($phone) > 20) {
+                    $errors['telefono'] = 'Teléfono inválido.';
+                } else {
+                    $paciente->telefono = $phone !== '' ? $phone : null;
+                }
+            }
+        }
+        if (array_key_exists('fecha_nacimiento', $data)) {
+            $birthDate = is_string($data['fecha_nacimiento']) ? trim($data['fecha_nacimiento']) : '';
+            if (!$this->fechaValida($birthDate)) {
+                $errors['fecha_nacimiento'] = 'Debe ser una fecha válida con formato Y-m-d.';
+            } else {
+                $paciente->fecha_nacimiento = $birthDate;
+            }
+        }
+        if ($errors !== []) {
+            return $this->json($response, ['errors' => $errors], 422);
+        }
+
+        try {
+            $paciente->save();
+        } catch (QueryException $exception) {
+            if ((int) ($exception->errorInfo[1] ?? 0) === 1062) {
+                return $this->json($response, ['error' => 'La cédula ya está registrada.'], 409);
+            }
+            throw $exception;
+        }
+
+        return $this->json($response, [
+            'data' => [
+                'id' => $paciente->id,
+                'cedula' => $paciente->cedula,
+                'nombre_completo' => $paciente->nombre_completo,
+                'fecha_nacimiento' => $paciente->fecha_nacimiento,
+                'telefono' => $paciente->telefono,
+            ],
+        ], 200);
     }
+
     public function delete(Request $request, Response $response, array $args): Response {
-        
         $eloquent = $this->container->get('eloquent');
-        if (isset($args['id'])) {
-            $paciente = PacienteModel::find($args['id']);
+        $id = filter_var($args['id'] ?? null, FILTER_VALIDATE_INT);
+        if ($id === false || $id === null || $id < 1) {
+            return $this->json($response, ['errors' => ['id' => 'Debe ser un entero positivo.']], 422);
+        }
 
-            if ($paciente === null) {
-                return $this->json($response, ['error' => 'Paciente no encontrado.'], 404);
-            }
+        $result = $eloquent->connection()->transaction(
+            static function () use ($eloquent, $id): array {
+                $paciente = PacienteModel::query()
+                    ->whereKey($id)
+                    ->lockForUpdate()
+                    ->first();
+                if ($paciente === null) {
+                    return [
+                        'payload' => ['error' => 'Paciente no encontrado.'],
+                        'status' => 404,
+                    ];
+                }
 
-            // Verificar si el paciente tiene citas asignadas
-            $citasCount = $eloquent->table('citas')
-                ->where('paciente_id', $paciente->id)
-                ->count();
+                $citasQuery = $eloquent->table('citas')->where('paciente_id', $paciente->id);
+                if ((clone $citasQuery)->where('estado', 'Programada')->exists()) {
+                    return [
+                        'payload' => ['error' => 'No se puede eliminar al paciente porque tiene citas Programadas.'],
+                        'status' => 409,
+                    ];
+                }
+                if ($citasQuery->exists()) {
+                    return [
+                        'payload' => ['error' => 'No se puede eliminar al paciente porque conserva citas en su historial.'],
+                        'status' => 409,
+                    ];
+                }
 
-            if ($citasCount > 0) {
-                return $this->json($response, ['error' => 'No se puede eliminar el paciente porque tiene citas asignadas.'], 409);
-            }
-
-            $eloquent->connection()->transaction(static function () use ($paciente): void {
-                // Obtener el ID del usuario asociado antes de eliminar el paciente
-                $usuarioId = $paciente->usuario_id;
-                
-                // Eliminar el paciente
+                $userId = $paciente->usuario_id;
                 $paciente->delete();
-                
-                // Eliminar el usuario relacionado
-                if ($usuarioId !== null) {
-                    $usuario = User::find($usuarioId);
+                if ($userId !== null) {
+                    $usuario = User::find($userId);
                     if ($usuario !== null) {
                         $usuario->delete();
                     }
                 }
-            });
 
-            return $this->json($response, ['message' => 'Paciente y usuario eliminados exitosamente.'], 200);
-        }
+                return [
+                    'payload' => ['message' => 'Paciente y usuario eliminados exitosamente.'],
+                    'status' => 200,
+                ];
+            }
+        );
+
+        return $this->json($response, $result['payload'], $result['status']);
     }
+
+    private function fechaValida(string $value): bool {
+        $date = trim($value);
+        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        $errors = \DateTimeImmutable::getLastErrors();
+
+        return $parsed !== false
+            && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))
+            && $parsed->format('Y-m-d') === $date;
+    }
+
     private function json(Response $response, array $payload, int $status): Response {
         $response->getBody()->write(json_encode(
             $payload,
