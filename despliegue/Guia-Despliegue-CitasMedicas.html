@@ -227,12 +227,12 @@ footer{color:var(--muted);font-size:13px;margin-top:60px;padding-top:16px;border
 <thead><tr><th>Situación actual</th><th>Problema en producción</th><th>Solución (archivo de reemplazo)</th></tr></thead>
 <tbody>
 <tr><td>El código de <code>Data</code> y <code>Business</code> se monta con volúmenes (<code>./Data/src:/var/www/html/src</code>)</td><td>En un hosting no existe la carpeta local: la imagen queda sin código.</td><td><code>Data/Dockerfile</code> y <code>Business/Dockerfile</code> copian <code>src/</code> y <code>public/</code> a la imagen.</td></tr>
-<tr><td>Los <code>.env</code> (con <code>KEY</code> y <code>DB_PASSW="12345"</code>) se copian a la imagen y están versionados en git</td><td>Los secretos quedan expuestos en la imagen y en el repositorio.</td><td><code>docker-entrypoint.sh</code> genera el <code>.env</code> al arrancar a partir de variables de entorno.</td></tr>
+<tr><td>Los <code>.env</code> (con <code>KEY</code> y <code>DB_PASSW="[CONFIGURAR_LOCALMENTE]"</code>) se copian a la imagen y están versionados en git</td><td>Los secretos quedan expuestos en la imagen y en el repositorio.</td><td><code>docker-entrypoint.sh</code> genera el <code>.env</code> al arrancar a partir de variables de entorno.</td></tr>
 <tr><td><code>environment.ts</code> apunta a <code>http://localhost:9090/api</code></td><td>El navegador del usuario buscaría la API en su propia computadora.</td><td><code>environment.ts</code> usa <code>/api</code>, y Nginx reenvía esas peticiones a Negocio.</td></tr>
 <tr><td>La capa de Presentación está comentada en <code>docker-compose.yml</code> y no tiene Dockerfile (el anterior estaba en <code>Presentationxx</code>, ya eliminada)</td><td>No hay contenedor para la capa web.</td><td><code>Presentation/Dockerfile</code> (build multietapa con pnpm y Nginx) y <code>nginx/default.conf.template</code>.</td></tr>
 <tr><td>Apache escucha siempre en el puerto 80</td><td>Render, Cloud Run y otros asignan el puerto con la variable <code>PORT</code>.</td><td>El entrypoint ajusta Apache a <code>$PORT</code> (80 por defecto).</td></tr>
 <tr><td>La capa de Datos no tiene autenticación y publica el puerto 8080</td><td>Cualquiera podría leer o borrar datos saltándose la capa de Negocio.</td><td>Llave compartida <code>INTERNAL_KEY</code>: Datos responde 403 si falta la cabecera <code>X-Internal-Key</code>, que envía <code>DataService.php</code>.</td></tr>
-<tr><td>MySQL publica el puerto 3307 y usa la contraseña <code>12345</code></td><td>La base de datos quedaría expuesta a Internet.</td><td><code>docker-compose.prod.yml</code> no publica puertos de BD, Datos ni Negocio.</td></tr>
+<tr><td>MySQL publica el puerto 3307 y usa la contraseña <code>[REDACTADA]</code></td><td>La base de datos quedaría expuesta a Internet.</td><td><code>docker-compose.prod.yml</code> no publica puertos de BD, Datos ni Negocio.</td></tr>
 <tr><td>Conexión PDO sin puerto ni TLS</td><td>Las BD gestionadas (Aiven, Azure) usan otro puerto y exigen TLS.</td><td><code>config.php</code>, <code>conexion.php</code> y <code>eloquent.php</code> aceptan <code>DB_PORT</code>, <code>DB_SSL</code> y <code>DB_SSL_CA</code>.</td></tr>
 <tr><td>El Dockerfile verifica el instalador de Composer con un hash fijo</td><td>Composer cambia ese instalador periódicamente; el build fallaría con «Installer corrupt».</td><td>Se usa <code>COPY --from=composer:2</code> (imagen oficial).</td></tr>
 <tr><td><code>composer install</code> incluye phpunit</td><td>Imagen más pesada, con herramientas de desarrollo.</td><td><code>--no-dev</code> por defecto, con el argumento <code>COMPOSER_DEV=1</code> para desarrollo.</td></tr>
@@ -548,7 +548,7 @@ curl.exe -i https://DATOS/api/medicos</code></pre>
 <ul class="checklist">
 <li>Una <code>KEY</code> (JWT) nueva, de 64 caracteres aleatorios, distinta de la de <code>Business/.env</code>.</li>
 <li>Una <code>INTERNAL_KEY</code> configurada igual en Negocio y en Datos.</li>
-<li>Una contraseña de MySQL nueva; nunca <code>12345</code>.</li>
+<li>Una contraseña de MySQL nueva; nunca <code>[REDACTADA]</code>.</li>
 <li><code>.env.prod</code>, <code>ca.pem</code> y las llaves SSH fuera del repositorio.</li>
 <li>Solo Presentación (o Caddy) expone puertos a Internet.</li>
 <li>HTTPS activo: así el JWT no viaja en texto plano.</li>

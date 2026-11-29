@@ -3,3 +3,7 @@ mysql/
 **/vendor/
 **/RestRequest/
 node_modules/
+**/.env
+**/.env.*
+!**/.env.example
+db_password.txt

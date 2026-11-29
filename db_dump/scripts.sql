@@ -132,11 +132,11 @@ insert into especialidades (nombre) values ('Dermatología');
 insert into especialidades (nombre) values ('Pediatría');
 
 INSERT INTO usuarios (username, password, rol_id, activo) VALUES
-    ('admin.demo', '$2y$10$iKQHAUU5GJOxkBH3owZQeeyWG9YB1z1oZLjCwW9hgAEUFJnYPazse',
+    ('admin.demo', '$2y$10$.z/.nVtPf7Frr9QOIuFpkuE.3pwk1vbb8Jw7AEy27BSpNdjNsc4ty',
         (SELECT id FROM roles WHERE nombre = 'Administrador'), 1),
-    ('medico.demo', '$2y$10$NkbXhVELl/e2mgUn.LVn3.pmthJd/xw3Iq7M7I.IkpCgV66UwnLAu',
+    ('medico.demo', '$2y$10$yB6m1fn3Gf0g6rKx3dS4cO2kA3yY8/D9J5rY4V19b0qJZyCTCmM.i',
         (SELECT id FROM roles WHERE nombre = 'Médico'), 1),
-    ('paciente.demo', '$2y$10$YOswbQ6eXe8n.pNMDM2lV.7euEjp8H49VGh5lTSCxhEee.MtV.LbS',
+    ('paciente.demo', '$2y$10$NYfVOIx90G7Gw12bNFxp6.l1jTrVHpz9XmxqLPTQTWuYGCKUxaky2',
         (SELECT id FROM roles WHERE nombre = 'Paciente'), 1);
 
 INSERT INTO administradores (usuario_id, nombre_completo)
