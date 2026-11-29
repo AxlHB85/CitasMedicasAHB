@@ -1,6 +1,9 @@
 -- Tablas del Sistema
 SET NAMES utf8mb4;
 
+CREATE DATABASE IF NOT EXISTS citas_medicas;
+USE citas_medicas;
+
 CREATE TABLE roles (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(50) NOT NULL UNIQUE
@@ -120,10 +123,6 @@ END //
 
 DELIMITER ;
 
--- Esto es temporal
-
-use citas_medicas;
-
 insert into roles (nombre) values ('Administrador');
 insert into roles (nombre) values ('Médico');
 insert into roles (nombre) values ('Paciente');
@@ -132,9 +131,43 @@ insert into especialidades (nombre) values ('Cardiología');
 insert into especialidades (nombre) values ('Dermatología');
 insert into especialidades (nombre) values ('Pediatría');
 
+INSERT INTO usuarios (username, password, rol_id, activo) VALUES
+    ('admin.demo', '$2y$10$iKQHAUU5GJOxkBH3owZQeeyWG9YB1z1oZLjCwW9hgAEUFJnYPazse',
+        (SELECT id FROM roles WHERE nombre = 'Administrador'), 1),
+    ('medico.demo', '$2y$10$NkbXhVELl/e2mgUn.LVn3.pmthJd/xw3Iq7M7I.IkpCgV66UwnLAu',
+        (SELECT id FROM roles WHERE nombre = 'Médico'), 1),
+    ('paciente.demo', '$2y$10$YOswbQ6eXe8n.pNMDM2lV.7euEjp8H49VGh5lTSCxhEee.MtV.LbS',
+        (SELECT id FROM roles WHERE nombre = 'Paciente'), 1);
 
--- insert into medicos (especialidad_id, nombre_completo, licencia, telefono) 
+INSERT INTO administradores (usuario_id, nombre_completo)
+SELECT id, 'Administradora de Prueba'
+FROM usuarios
+WHERE username = 'admin.demo';
 
--- values (1, 'Dr. Juan Pérez', 'LIC12345', '555-1234'),
---        (2, 'Dra. María López', 'LIC67890', '555-5678'),
---       (3, 'Dr. Carlos Gómez', 'LIC54321', '555-9876');
+INSERT INTO medicos (usuario_id, especialidad_id, nombre_completo, licencia, telefono)
+SELECT u.id, e.id, 'Dr. Demo Médico', 'LIC-DEMO-001', '555-0101'
+FROM usuarios u
+CROSS JOIN especialidades e
+WHERE u.username = 'medico.demo'
+  AND e.nombre = 'Cardiología';
+
+INSERT INTO pacientes (usuario_id, cedula, nombre_completo, fecha_nacimiento, telefono)
+SELECT id, 'CED-DEMO-001', 'Paciente de Prueba', '1990-01-15', '555-0102'
+FROM usuarios
+WHERE username = 'paciente.demo';
+
+INSERT INTO citas (paciente_id, medico_id, fecha_hora, estado, motivo)
+SELECT p.id, m.id, datos.fecha_hora, datos.estado, datos.motivo
+FROM pacientes p
+JOIN usuarios up ON up.id = p.usuario_id AND up.username = 'paciente.demo'
+CROSS JOIN medicos m
+JOIN usuarios um ON um.id = m.usuario_id AND um.username = 'medico.demo'
+CROSS JOIN (
+    SELECT '2026-12-01 09:00:00' AS fecha_hora, 'Programada' AS estado, 'Consulta de seguimiento' AS motivo
+    UNION ALL
+    SELECT '2026-12-08 10:00:00', 'Programada', 'Revisión general'
+    UNION ALL
+    SELECT '2026-11-20 11:00:00', 'Completada', 'Consulta de cardiología'
+    UNION ALL
+    SELECT '2026-11-25 12:00:00', 'Cancelada', 'Control cancelado'
+) AS datos;
