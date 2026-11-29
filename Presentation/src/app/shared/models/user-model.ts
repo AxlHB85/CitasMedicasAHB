@@ -8,3 +8,9 @@ export class User {
         this.rol_id = usr !== undefined ? usr.rol_id : -1;
     }
 }
+
+export interface CambiarPasswordInput {
+    actual: string;
+    nueva: string;
+    confirmacion: string;
+}
