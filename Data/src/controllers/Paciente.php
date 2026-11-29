@@ -23,7 +23,7 @@ class Paciente {
             }
 
             $paciente = PacienteModel::query()
-                ->select(['id', 'cedula', 'nombre_completo', 'fecha_nacimiento', 'telefono'])
+                ->select(['id', 'usuario_id', 'cedula', 'nombre_completo', 'fecha_nacimiento', 'telefono'])
                 ->find($id);
             if ($paciente === null) {
                 return $this->json($response, ['error' => 'Paciente no encontrado.'], 404);
@@ -33,7 +33,7 @@ class Paciente {
         }
 
         $pacientes = PacienteModel::query()
-            ->select(['id', 'cedula', 'nombre_completo', 'fecha_nacimiento', 'telefono'])
+            ->select(['id', 'usuario_id', 'cedula', 'nombre_completo', 'fecha_nacimiento', 'telefono'])
             ->get()
             ->toArray();
         return $this->json($response, ['data' => $pacientes], 200);
@@ -58,6 +58,7 @@ class Paciente {
         $query = PacienteModel::query()
             ->select([
                 'pacientes.id',
+                'pacientes.usuario_id',
                 'pacientes.cedula',
                 'pacientes.nombre_completo',
                 'pacientes.fecha_nacimiento',
