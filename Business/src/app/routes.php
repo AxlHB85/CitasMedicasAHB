@@ -10,6 +10,11 @@ $app->group('/api', function(RouteCollectorProxy $api) use ($app) {
         $endpoint->delete('/loggout/{id}', Auth::class . ':loggout');
         $endpoint->patch('/refresh-session/{id}', Auth::class . ':refreshSession');
     });
+    $api->group('/usuarios', function(RouteCollectorProxy $endpoint) use ($app) {
+        $endpoint->patch('/password', Usuario::class . ':changePassword');
+        $endpoint->patch('/reset-password/{id}', Usuario::class . ':resetPassword')
+            ->add(new RoleMiddleware([1], $app->getResponseFactory()));
+    });
     $api->group('/medicos', function(RouteCollectorProxy $endpoint) {
         $endpoint->get('[/{id}]', Medico::class . ':read');
         $endpoint->get('/filter/{offset}/{limit}', Medico::class . ':filter');
