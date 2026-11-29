@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Validators;
 
 use App\Validators\PasswordValidator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class PasswordValidatorTest extends TestCase
@@ -25,30 +26,67 @@ final class PasswordValidatorTest extends TestCase
         ]));
     }
 
-    public function testRejectsShortNewPassword(): void
+    #[DataProvider('invalidChangeFieldProvider')]
+    public function testRejectsInvalidChangeFields(string $field, mixed $value): void
     {
-        self::assertArrayHasKey('nueva', $this->validator->validateChange([
-            'actual' => 'passwordAnterior1',
-            'nueva' => 'short',
-            'confirmacion' => 'short',
-        ]));
+        $passwordChange = $this->validPasswordChange();
+        $passwordChange[$field] = $value;
+
+        self::assertArrayHasKey($field, $this->validator->validateChange($passwordChange));
     }
 
-    public function testRejectsUnchangedPasswordAndMismatchedConfirmation(): void
+    public static function invalidChangeFieldProvider(): array
     {
-        $errors = $this->validator->validateChange([
-            'actual' => 'passwordAnterior1',
-            'nueva' => 'passwordAnterior1',
-            'confirmacion' => 'anotherPassword2',
-        ]);
+        return [
+            'missing current password' => ['actual', ''],
+            'short new password' => ['nueva', 'short'],
+            'missing new password' => ['nueva', ''],
+            'missing confirmation' => ['confirmacion', ''],
+            'mismatched confirmation' => ['confirmacion', 'otherPassword3'],
+        ];
+    }
 
-        self::assertArrayHasKey('nueva', $errors);
-        self::assertArrayHasKey('confirmacion', $errors);
+    public function testRejectsUnchangedPassword(): void
+    {
+        $passwordChange = $this->validPasswordChange();
+        $passwordChange['nueva'] = $passwordChange['actual'];
+        $passwordChange['confirmacion'] = $passwordChange['actual'];
+
+        self::assertArrayHasKey('nueva', $this->validator->validateChange($passwordChange));
     }
 
     public function testValidatesAdministratorProvidedTemporaryPassword(): void
     {
-        self::assertSame([], $this->validator->validateReset(['password' => 'temporaryPassword1']));
-        self::assertArrayHasKey('password', $this->validator->validateReset(['password' => 'short']));
+        self::assertSame([], $this->validator->validateReset($this->validReset()));
+    }
+
+    #[DataProvider('invalidResetFieldProvider')]
+    public function testRejectsInvalidTemporaryPasswords(mixed $value): void
+    {
+        self::assertArrayHasKey('password', $this->validator->validateReset(['password' => $value]));
+    }
+
+    public static function invalidResetFieldProvider(): array
+    {
+        return [
+            'missing password' => [null],
+            'empty password' => [''],
+            'short password' => ['short'],
+            'non-string password' => [12345678],
+        ];
+    }
+
+    private function validPasswordChange(): array
+    {
+        return [
+            'actual' => 'passwordAnterior1',
+            'nueva' => 'passwordNueva2',
+            'confirmacion' => 'passwordNueva2',
+        ];
+    }
+
+    private function validReset(): array
+    {
+        return ['password' => 'temporaryPassword1'];
     }
 }

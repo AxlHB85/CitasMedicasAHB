@@ -42,9 +42,14 @@ final class CitasValidatorTest extends TestCase
     {
         return [
             'non-positive patient ID' => ['paciente_id', 0],
+            'missing patient ID' => ['paciente_id', null],
             'non-numeric doctor ID' => ['medico_id', 'abc'],
+            'negative doctor ID' => ['medico_id', -1],
             'impossible date' => ['fecha_hora', '2026-02-30 10:00:00'],
+            'malformed date' => ['fecha_hora', 'not-a-date'],
+            'past date' => ['fecha_hora', date('Y-m-d H:i:s', strtotime('-1 day'))],
             'non-text reason' => ['motivo', 123],
+            'reason longer than 500 characters' => ['motivo', str_repeat('a', 501)],
             'unsupported field' => ['id', 1],
         ];
     }
@@ -52,6 +57,24 @@ final class CitasValidatorTest extends TestCase
     public function testAcceptsAValidPartialUpdate(): void
     {
         self::assertSame([], $this->validator->validateUpdate(['motivo' => 'Consulta']));
+    }
+
+    #[DataProvider('invalidUpdateFieldProvider')]
+    public function testRejectsInvalidUpdateFields(string $field, mixed $value): void
+    {
+        self::assertArrayHasKey($field, $this->validator->validateUpdate([$field => $value]));
+    }
+
+    public static function invalidUpdateFieldProvider(): array
+    {
+        return [
+            'non-positive patient ID' => ['paciente_id', 0],
+            'non-positive doctor ID' => ['medico_id', 0],
+            'impossible date' => ['fecha_hora', '2026-02-30 10:00:00'],
+            'past date' => ['fecha_hora', date('Y-m-d H:i:s', strtotime('-1 day'))],
+            'non-text reason' => ['motivo', 123],
+            'unsupported field' => ['id', 1],
+        ];
     }
 
     public function testRejectsPastAppointmentDateOnCreateAndUpdate(): void
@@ -80,13 +103,46 @@ final class CitasValidatorTest extends TestCase
             'estado' => 'Programada',
             'medico_id' => '2',
         ], '0', '20'));
-        self::assertArrayHasKey('limit', $this->validator->validateFilter([], 0, 101));
+    }
+
+    #[DataProvider('invalidFilterProvider')]
+    public function testRejectsInvalidFilters(array $params, mixed $offset, mixed $limit, string $field): void
+    {
+        self::assertArrayHasKey($field, $this->validator->validateFilter($params, $offset, $limit));
+    }
+
+    public static function invalidFilterProvider(): array
+    {
+        return [
+            'unsupported filter' => [['nombre' => 'Ana'], 0, 20, 'nombre'],
+            'invalid state' => [['estado' => 'Pendiente'], 0, 20, 'estado'],
+            'invalid patient ID' => [['paciente_id' => 0], 0, 20, 'paciente_id'],
+            'invalid doctor ID' => [['medico_id' => 'abc'], 0, 20, 'medico_id'],
+            'invalid start date' => [['fecha_desde' => '2026-02-30 10:00:00'], 0, 20, 'fecha_desde'],
+            'invalid end date' => [['fecha_hasta' => 'not-a-date'], 0, 20, 'fecha_hasta'],
+            'negative offset' => [[], -1, 20, 'offset'],
+            'limit over maximum' => [[], 0, 101, 'limit'],
+        ];
     }
 
     public function testOnlyAllowsSupportedAppointmentStateChanges(): void
     {
         self::assertSame([], $this->validator->validateEstado(['estado' => 'Completada']));
-        self::assertArrayHasKey('estado', $this->validator->validateEstado(['estado' => 'Programada']));
+    }
+
+    #[DataProvider('invalidStateProvider')]
+    public function testRejectsInvalidStateChanges(array $data): void
+    {
+        self::assertArrayHasKey('estado', $this->validator->validateEstado($data));
+    }
+
+    public static function invalidStateProvider(): array
+    {
+        return [
+            'unsupported state' => [['estado' => 'Programada']],
+            'missing state' => [[]],
+            'extra field' => [['estado' => 'Completada', 'id' => 1]],
+        ];
     }
 
     public function testRejectsAnUpdateWithoutAllowedFields(): void

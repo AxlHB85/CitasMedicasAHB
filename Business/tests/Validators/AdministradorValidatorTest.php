@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Validators;
 
 use App\Validators\AdministradorValidator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class AdministradorValidatorTest extends TestCase
@@ -21,17 +22,25 @@ final class AdministradorValidatorTest extends TestCase
         self::assertSame([], $this->validator->validateCreate($this->validAdministrator()));
     }
 
-    public function testRequiresNameUsernameAndMinimumPasswordLengthOnCreation(): void
+    #[DataProvider('invalidCreateFieldProvider')]
+    public function testRejectsInvalidCreateFields(string $field, mixed $value): void
     {
-        $errors = $this->validator->validateCreate([
-            'nombre_completo' => '',
-            'username' => '',
-            'password' => 'short',
-        ]);
+        $administrator = $this->validAdministrator();
+        $administrator[$field] = $value;
 
-        self::assertArrayHasKey('nombre_completo', $errors);
-        self::assertArrayHasKey('username', $errors);
-        self::assertArrayHasKey('password', $errors);
+        self::assertArrayHasKey($field, $this->validator->validateCreate($administrator));
+    }
+
+    public static function invalidCreateFieldProvider(): array
+    {
+        return [
+            'missing full name' => ['nombre_completo', ''],
+            'invalid full name' => ['nombre_completo', 'Ana'],
+            'missing username' => ['username', ''],
+            'invalid username characters' => ['username', 'admin_01'],
+            'short username' => ['username', 'admin'],
+            'short password' => ['password', 'short'],
+        ];
     }
 
     public function testAllowsOmittingPasswordOnUpdate(): void
@@ -41,11 +50,19 @@ final class AdministradorValidatorTest extends TestCase
         ]));
     }
 
-    public function testRejectsShortPasswordOnUpdateWhenProvided(): void
+    #[DataProvider('invalidUpdateFieldProvider')]
+    public function testRejectsInvalidUpdateFields(string $field, mixed $value): void
     {
-        self::assertArrayHasKey('password', $this->validator->validateUpdate([
-            'password' => 'short',
-        ]));
+        self::assertArrayHasKey($field, $this->validator->validateUpdate([$field => $value]));
+    }
+
+    public static function invalidUpdateFieldProvider(): array
+    {
+        return [
+            'invalid full name' => ['nombre_completo', 'Ana'],
+            'invalid username' => ['username', 'admin_01'],
+            'short password' => ['password', 'short'],
+        ];
     }
 
     private function validAdministrator(): array
