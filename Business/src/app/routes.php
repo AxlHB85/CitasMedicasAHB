@@ -17,6 +17,19 @@ $app->group('/api', function(RouteCollectorProxy $api) use ($app) {
         $endpoint->put('/{id}', Medico::class . ':update');
         $endpoint->delete('/{id}', Medico::class . ':delete');
     });
+    $api->group('/administradores', function(RouteCollectorProxy $endpoint) use ($app) {
+        $responseFactory = $app->getResponseFactory();
+        $endpoint->get('[/{id}]', Administrador::class . ':read')
+            ->add(new RoleMiddleware([1], $responseFactory));
+        $endpoint->get('/filter/{offset}/{limit}', Administrador::class . ':filter')
+            ->add(new RoleMiddleware([1], $responseFactory));
+        $endpoint->post('', Administrador::class . ':create')
+            ->add(new RoleMiddleware([1], $responseFactory));
+        $endpoint->put('/{id}', Administrador::class . ':update')
+            ->add(new RoleMiddleware([1], $responseFactory));
+        $endpoint->delete('/{id}', Administrador::class . ':delete')
+            ->add(new RoleMiddleware([1], $responseFactory));
+    });
     $api->group('/pacientes', function(RouteCollectorProxy $endpoint) {
         $endpoint->get('[/{id}]', Paciente::class . ':read');
         $endpoint->get('/filter/{offset}/{limit}', Paciente::class . ':filter');
