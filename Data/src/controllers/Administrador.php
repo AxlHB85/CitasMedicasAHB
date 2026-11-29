@@ -22,6 +22,7 @@ class Administrador
             ->join('usuarios', 'administradores.usuario_id', '=', 'usuarios.id')
             ->select([
                 'administradores.id',
+                'administradores.usuario_id',
                 'administradores.nombre_completo',
                 'usuarios.username',
             ]);
@@ -56,6 +57,7 @@ class Administrador
             ->join('usuarios', 'administradores.usuario_id', '=', 'usuarios.id')
             ->select([
                 'administradores.id',
+                'administradores.usuario_id',
                 'administradores.nombre_completo',
                 'usuarios.username',
             ]);
