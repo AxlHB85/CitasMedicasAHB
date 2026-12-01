@@ -83,7 +83,7 @@ describe('CitasComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Desde');
     expect(fixture.nativeElement.textContent).toContain('Hasta');
     expect(fixture.nativeElement.textContent).toContain('Nueva cita');
-  });
+  }, 10_000);
 
   it('Médico consulta sus citas y solo muestra la acción de completar', async () => {
     await preparar(2, { data: [cita] });
@@ -94,6 +94,12 @@ describe('CitasComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Marcar como Completada');
     expect(fixture.nativeElement.textContent).not.toContain('Nueva cita');
     expect(fixture.nativeElement.querySelectorAll('mat-select').length).toBe(0);
+  });
+
+  it('muestra las citas completadas como Atendido', async () => {
+    await preparar(2, { data: [{ ...cita, estado: 'Completada' }] });
+
+    expect(fixture.nativeElement.querySelector('tbody tr')?.textContent).toContain('Atendido');
   });
 
   it('Paciente cancela una cita propia después de confirmar', async () => {

@@ -289,10 +289,16 @@ class Paciente {
                         'status' => 409,
                     ];
                 }
+                if ((clone $citasQuery)->where('estado', 'Completada')->exists()) {
+                    return [
+                        'payload' => ['error' => 'No se puede eliminar al paciente porque tiene citas Completadas en su historial.'],
+                        'status' => 409,
+                    ];
+                }
 
                 $userId = $paciente->usuario_id;
                 $citasQuery
-                    ->whereIn('estado', ['Completada', 'Cancelada'])
+                    ->where('estado', 'Cancelada')
                     ->delete();
                 $paciente->delete();
                 if ($userId !== null) {

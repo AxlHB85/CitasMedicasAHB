@@ -49,6 +49,46 @@ describe('FrmAdministrador', () => {
     expect(dialogRef.close).toHaveBeenCalledWith({ tipo: 'guardar', datos });
   });
 
+  it('permite actualizar el nombre y el usuario del administrador', async () => {
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    dialogData = {
+      title: 'Editar administrador',
+      administrador: {
+        id: 2,
+        usuario_id: 8,
+        nombre_completo: 'Ana Maria Lopez',
+        username: 'adminuser1',
+      },
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [FrmAdministrador],
+      providers: [
+        { provide: MatDialogRef, useValue: dialogRef },
+        { provide: MAT_DIALOG_DATA, useFactory: () => dialogData },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(FrmAdministrador);
+    component = fixture.componentInstance;
+    component.objAdministrador.update((actual) => ({
+      ...actual,
+      nombre_completo: 'Ana Maria Vargas',
+      username: 'adminuser2',
+    }));
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('form').dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true }),
+    );
+    await fixture.whenStable();
+
+    expect(dialogRef.close).toHaveBeenCalledWith({
+      tipo: 'guardar',
+      datos: { nombre_completo: 'Ana Maria Vargas', username: 'adminuser2' },
+    });
+  });
+
   it('valida una contraseña temporal sin requerir otros campos', async () => {
     const administrador: AdministradorModel = {
       id: 2,

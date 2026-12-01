@@ -56,7 +56,7 @@ export class FrmAdministrador implements OnInit {
 
   readonly objAdministrador = signal<AdministradorFormData>({
     nombre_completo: this.data.administrador?.nombre_completo ?? '',
-    username: '',
+    username: this.data.administrador?.username ?? '',
     password: '',
   });
 
@@ -72,7 +72,7 @@ export class FrmAdministrador implements OnInit {
       );
     }
 
-    if (!this.isEditing && !this.isResetPassword) {
+    if (!this.isResetPassword) {
       required(s.username, { message: 'El nombre de usuario es obligatorio.' });
       minLength(s.username, 8, { message: 'El usuario debe tener al menos 8 caracteres.' });
       maxLength(s.username, 16, { message: 'El usuario no puede tener más de 16 caracteres.' });
@@ -92,7 +92,10 @@ export class FrmAdministrador implements OnInit {
         } else if (this.isEditing) {
           this.dialogRef.close({
             tipo: 'guardar',
-            datos: { nombre_completo: values.nombre_completo },
+            datos: {
+              nombre_completo: values.nombre_completo,
+              username: values.username,
+            },
           });
         } else {
           this.dialogRef.close({

@@ -76,7 +76,7 @@
 
         <ng-container matColumnDef="estado">
           <th mat-header-cell *matHeaderCellDef>Estado</th>
-          <td mat-cell *matCellDef="let cita">{{ cita.estado }}</td>
+          <td mat-cell *matCellDef="let cita">{{ cita.estado === 'Completada' ? 'Atendido' : cita.estado }}</td>
         </ng-container>
 
         <ng-container matColumnDef="motivo">

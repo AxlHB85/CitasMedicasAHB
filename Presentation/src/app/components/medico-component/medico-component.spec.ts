@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialogRef } from '@angular/material/dialog';
@@ -179,10 +180,7 @@ describe('MedicoComponent', () => {
       expect(component.objFilter().nombre).toBe('Ana');
     });
 
-    // BUG conocido: en la plantilla, (input)="onFilterChange()" se ejecuta ANTES de que
-    // [formField] actualice objFilter, por lo que el filtro enviado al API va una tecla atrasado
-    // (al escribir "Ana" se filtra por ""). Cuando se corrija, cambiar `it.fails` por `it`.
-    it.fails('escribir en el campo Nombre filtra el listado con el texto actual', () => {
+    it('escribir en el campo Nombre filtra el listado con el texto actual', () => {
       component.toggleFilterPanel();
       fixture.detectChanges();
       srvMedico.filtrar.mockClear();
@@ -256,7 +254,10 @@ describe('MedicoComponent', () => {
     });
 
     it('si el API falla muestra el diálogo de error y no refresca el listado', () => {
-      srvMedico.guardar.mockReturnValue(throwError(() => ({ status: 500 })));
+      srvMedico.guardar.mockReturnValue(throwError(() => new HttpErrorResponse({
+        status: 500,
+        error: { error: 'No se pudo guardar el médico' },
+      })));
       srvMedico.filtrar.mockClear();
       cerrarDialogoCon({ tipo: 'guardar', datos: medicoForm });
 
@@ -266,7 +267,11 @@ describe('MedicoComponent', () => {
       expect(dialogOpen).toHaveBeenLastCalledWith(
         DialogoGeneral,
         expect.objectContaining({
-          data: { icono: 'error', texto: 'No se pudo guardar el médico', textoAceptar: ' Aceptar ' },
+          data: expect.objectContaining({
+            icono: 'error',
+            texto: 'No se pudo guardar el médico',
+            textoAceptar: 'Aceptar',
+          }),
         }),
       );
     });

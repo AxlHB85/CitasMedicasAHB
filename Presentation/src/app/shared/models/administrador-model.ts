@@ -13,6 +13,7 @@ export interface AdministradorCreateInput {
 
 export interface AdministradorUpdateInput {
   nombre_completo: string;
+  username: string;
 }
 
 export type ResultadoFrmAdministrador =

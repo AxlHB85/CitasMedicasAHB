@@ -103,8 +103,10 @@ describe('FrmMedico', () => {
 
     fixture = TestBed.createComponent(FrmMedico);
     component = fixture.componentInstance;
+    fixture.detectChanges();
     component.objMedico.update((medico) => ({ ...medico, password: 'Temporal123' }));
     fixture.detectChanges();
+    expect(component.frmMedico().invalid()).toBe(false);
     fixture.nativeElement.querySelector('form').dispatchEvent(
       new Event('submit', { bubbles: true, cancelable: true }),
     );

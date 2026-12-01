@@ -65,7 +65,9 @@ CREATE TABLE citas (
     FOREIGN KEY (paciente_id) REFERENCES pacientes(id),
     FOREIGN KEY (medico_id) REFERENCES medicos(id),
     -- evita dos citas programadas del mismo médico a la misma hora (incluso con peticiones simultáneas)
-    UNIQUE KEY uq_cita_medico_horario (medico_id, fecha_hora, slot_activo)
+    UNIQUE KEY uq_cita_medico_horario (medico_id, fecha_hora, slot_activo),
+    -- evita dos citas programadas del mismo paciente a la misma hora
+    UNIQUE KEY uq_cita_paciente_horario (paciente_id, fecha_hora, slot_activo)
 );
 
 -- Procedimiento Almacenado: Agendar Cita con validación
@@ -78,17 +80,31 @@ CREATE PROCEDURE sp_crear_cita(
     OUT p_resultado VARCHAR(100)
 )
 BEGIN
-    DECLARE v_existe INT;
+    DECLARE EXIT HANDLER FOR 1062
+        SET p_resultado = 'Error: Conflicto de horario.';
 
-    -- Verificar que el médico no tenga otra cita en esa hora exacta
-    SELECT COUNT(*) INTO v_existe 
-    FROM citas 
-    WHERE medico_id = p_medico_id 
-      AND fecha_hora = p_fecha_hora 
-      AND estado = 'Programada';
-
-    IF v_existe > 0 THEN
+    IF p_fecha_hora IS NULL OR p_fecha_hora <= NOW() THEN
+        SET p_resultado = 'Error: La fecha y hora deben ser futuras.';
+    ELSEIF NOT EXISTS (SELECT 1 FROM pacientes WHERE id = p_paciente_id) THEN
+        SET p_resultado = 'Error: El paciente no existe.';
+    ELSEIF NOT EXISTS (SELECT 1 FROM medicos WHERE id = p_medico_id) THEN
+        SET p_resultado = 'Error: El médico no existe.';
+    ELSEIF EXISTS (
+        SELECT 1
+        FROM citas
+        WHERE medico_id = p_medico_id
+          AND fecha_hora = p_fecha_hora
+          AND estado = 'Programada'
+    ) THEN
         SET p_resultado = 'Error: El médico ya tiene una cita en ese horario.';
+    ELSEIF EXISTS (
+        SELECT 1
+        FROM citas
+        WHERE paciente_id = p_paciente_id
+          AND fecha_hora = p_fecha_hora
+          AND estado = 'Programada'
+    ) THEN
+        SET p_resultado = 'Error: El paciente ya tiene una cita en ese horario.';
     ELSE
         INSERT INTO citas (paciente_id, medico_id, fecha_hora, motivo)
         VALUES (p_paciente_id, p_medico_id, p_fecha_hora, p_motivo);

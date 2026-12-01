@@ -57,8 +57,9 @@ class Citas
                 return ['data' => $cita->toArray()];
             });
         } catch (QueryException $exception) {
-            if ($this->esDuplicado($exception)) {
-                return $this->json($response, ['error' => 'El médico ya tiene una cita programada en ese horario.'], 409);
+            $duplicateMessage = $this->mensajeConflictoDuplicado($exception);
+            if ($duplicateMessage !== null) {
+                return $this->json($response, ['error' => $duplicateMessage], 409);
             }
             if ((int) ($exception->errorInfo[1] ?? 0) === 1452) {
                 return $this->json($response, ['error' => 'El paciente o el médico no existen.'], 404);
@@ -201,8 +202,9 @@ class Citas
                 return ['data' => $cita->toArray()];
             });
         } catch (QueryException $exception) {
-            if ($this->esDuplicado($exception)) {
-                return $this->json($response, ['error' => 'El médico ya tiene una cita programada en ese horario.'], 409);
+            $duplicateMessage = $this->mensajeConflictoDuplicado($exception);
+            if ($duplicateMessage !== null) {
+                return $this->json($response, ['error' => $duplicateMessage], 409);
             }
             if ((int) ($exception->errorInfo[1] ?? 0) === 1452) {
                 return $this->json($response, ['error' => 'El paciente o el médico no existen.'], 404);
@@ -500,9 +502,18 @@ class Citas
             && $parsed->format('Y-m-d H:i:s') === $date;
     }
 
-    private function esDuplicado(QueryException $exception): bool
+    private function mensajeConflictoDuplicado(QueryException $exception): ?string
     {
-        return (int) ($exception->errorInfo[1] ?? 0) === 1062;
+        if ((int) ($exception->errorInfo[1] ?? 0) !== 1062) {
+            return null;
+        }
+
+        $message = (string) ($exception->errorInfo[2] ?? '');
+        if (str_contains($message, 'uq_cita_paciente_horario')) {
+            return 'El paciente ya tiene una cita Programada en ese horario.';
+        }
+
+        return 'El médico ya tiene una cita Programada en ese horario.';
     }
 
     private function json(Response $response, array $payload, int $status): Response

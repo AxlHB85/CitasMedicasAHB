@@ -15,7 +15,7 @@
       </mat-form-field>
     }
 
-    @if (!isEditing && !isResetPassword) {
+    @if (!isResetPassword) {
       <mat-form-field appearance="outline">
         <mat-label>Usuario</mat-label>
         <input matInput placeholder="Nombre de usuario" [formField]="frmAdministrador.username" />

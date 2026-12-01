@@ -221,6 +221,12 @@ export class MedicoComponent implements OnInit {
     this.filtrarMedicos();
   }
 
+  onFilterInput(field: keyof FilterForm, event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    this.objFilter.update((filter) => ({ ...filter, [field]: value }));
+    this.onFilterChange();
+  }
+
   ngOnInit(): void {
     this.resetearFiltro();
   }
