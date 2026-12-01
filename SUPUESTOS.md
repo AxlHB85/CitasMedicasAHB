@@ -29,7 +29,7 @@ El SQL guarda hashes bcrypt, no las contraseñas en texto. Estas contraseñas so
 - Los endpoints de pacientes están restringidos al rol Administrador.
 - La cédula acepta 9 dígitos o DIMEX de 12 dígitos que comienza con 5. Se validan también nombre, fecha de nacimiento, teléfono, usuario y contraseña al crear o actualizar.
 - La actualización solo permite cambiar cédula, nombre, fecha de nacimiento y teléfono. Los duplicados y los borrados no permitidos responden con `409`.
-- No se puede borrar un paciente con citas Programadas. También se conserva el historial: si tiene otras citas asociadas, el borrado se rechaza con `409`.
+- No se puede borrar un paciente con citas Programadas. Al borrar un paciente sin citas Programadas, también se eliminan sus citas Completadas o Canceladas.
 - Las respuestas de lectura incluyen `usuario_id` para poder restablecer la contraseña de la cuenta correcta, sin exponer la contraseña ni su hash.
 
 ## Archivos de entorno

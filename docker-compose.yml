@@ -3,31 +3,41 @@ services:
     image: mysql:9.7
     container_name: base_datos
     environment:
-      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db_password
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env}
       MYSQL_DATABASE: citas_medicas
+      MYSQL_USER: ${DB_USER:-citas_app}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
     ports:
-      - 3307:3306
+      - "3307:3306"
     volumes:
       - ./db_dump:/docker-entrypoint-initdb.d
-      - ./mysql:/var/lib/mysql                   
-    secrets:
-      - db_password
+      - ./mysql:/var/lib/mysql
   webdatos:
     container_name: web_datos
     environment:
-      DB_PASSWORD_FILE: /run/secrets/db_password
+      DB_HOST: db
+      DB_USER: ${DB_USER:-citas_app}
+      DB_PASSW: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      DB_NAME: citas_medicas
     volumes:
       - ./Data/public:/var/www/html/public
       - ./Data/src:/var/www/html/src
     build:
       context: .
       dockerfile: ./Data/Dockerfile
-    ports:
-      - 8080:80
     depends_on:
       - db
   webnegocio:
     container_name: web_negocio
+    environment:
+      KEY: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET in .env}
+      KEY_REF: ${JWT_REFRESH_SECRET:?Set JWT_REFRESH_SECRET in .env}
+      API_DATA: http://webdatos/api
+      API_TIMEOUT: ${API_TIMEOUT:-5}
+      JWT_TTL: ${JWT_TTL:-3600}
+      JWT_REF_TTL: ${JWT_REF_TTL:-604800}
+      CITAS_HORAS_MIN_CANCELACION: ${CITAS_HORAS_MIN_CANCELACION:-24}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:4200,http://localhost:4300,http://localhost,https://localhost,capacitor://localhost}
     volumes:
       - ./Business/public:/var/www/html/public
       - ./Business/src:/var/www/html/src
@@ -36,16 +46,15 @@ services:
       context: .
       dockerfile: ./Business/Dockerfile
     ports:
-      - 9090:80
+      - "9090:80"
     depends_on:
       - webdatos
-  #webpresentacion:
-#    container_name: web_presentacion
- #   build:
-  #    context: ./Presentation
-   #   dockerfile: Dockerfile
-#    ports:
-      #- 4200:80
-secrets:
-  db_password:
-    file: ./db_password.txt
+  webpresentacion:
+    container_name: web_presentacion
+    build:
+      context: ./Presentation
+      dockerfile: Dockerfile
+    ports:
+      - "4200:80"
+    depends_on:
+      - webnegocio

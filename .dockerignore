@@ -1,0 +1,8 @@
+.git
+mysql
+db_password.txt
+**/vendor
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example

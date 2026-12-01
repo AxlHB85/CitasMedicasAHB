@@ -15,12 +15,18 @@ $app->group('/api', function(RouteCollectorProxy $api) use ($app) {
         $endpoint->patch('/reset-password/{id}', Usuario::class . ':resetPassword')
             ->add(new RoleMiddleware([1], $app->getResponseFactory()));
     });
-    $api->group('/medicos', function(RouteCollectorProxy $endpoint) {
-        $endpoint->get('[/{id}]', Medico::class . ':read');
-        $endpoint->get('/filter/{offset}/{limit}', Medico::class . ':filter');
-        $endpoint->post('', Medico::class . ':create');
-        $endpoint->put('/{id}', Medico::class . ':update');
-        $endpoint->delete('/{id}', Medico::class . ':delete');
+    $api->group('/medicos', function(RouteCollectorProxy $endpoint) use ($app) {
+        $responseFactory = $app->getResponseFactory();
+        $endpoint->get('[/{id}]', Medico::class . ':read')
+            ->add(new RoleMiddleware([1], $responseFactory));
+        $endpoint->get('/filter/{offset}/{limit}', Medico::class . ':filter')
+            ->add(new RoleMiddleware([1], $responseFactory));
+        $endpoint->post('', Medico::class . ':create')
+            ->add(new RoleMiddleware([1], $responseFactory));
+        $endpoint->put('/{id}', Medico::class . ':update')
+            ->add(new RoleMiddleware([1], $responseFactory));
+        $endpoint->delete('/{id}', Medico::class . ':delete')
+            ->add(new RoleMiddleware([1], $responseFactory));
     });
     $api->group('/administradores', function(RouteCollectorProxy $endpoint) use ($app) {
         $responseFactory = $app->getResponseFactory();

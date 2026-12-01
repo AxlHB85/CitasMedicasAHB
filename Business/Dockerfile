@@ -12,7 +12,7 @@ mv composer.phar /usr/local/bin/composer
 
 COPY ./Business/composer.json .
 COPY ./Business/composer.lock .
-COPY ./Business/.env .
+COPY ./Business/.env.example .env
 COPY ./Business/phpunit.xml .
 
 RUN apt update && apt install -y zip

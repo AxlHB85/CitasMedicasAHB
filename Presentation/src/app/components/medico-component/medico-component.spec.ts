@@ -24,10 +24,13 @@ function crearMedicoServiceFalso() {
       isLoading: signal(false),
       status: signal('idle'),
       error: signal<unknown>(undefined),
+      reload: vi.fn(),
     },
     filtrar: vi.fn(),
     buscarPorId: vi.fn(),
     guardar: vi.fn(),
+    eliminar: vi.fn(),
+    resetearPassword: vi.fn(),
   };
 }
 
@@ -228,7 +231,7 @@ describe('MedicoComponent', () => {
     it('al aceptar el formulario guarda (POST, sin id), refresca el listado y avisa "Datos creados"', () => {
       srvMedico.guardar.mockReturnValue(of({}));
       srvMedico.filtrar.mockClear();
-      cerrarDialogoCon(medicoForm);
+      cerrarDialogoCon({ tipo: 'guardar', datos: medicoForm });
 
       component.onCreate();
 
@@ -255,7 +258,7 @@ describe('MedicoComponent', () => {
     it('si el API falla muestra el diálogo de error y no refresca el listado', () => {
       srvMedico.guardar.mockReturnValue(throwError(() => ({ status: 500 })));
       srvMedico.filtrar.mockClear();
-      cerrarDialogoCon(medicoForm);
+      cerrarDialogoCon({ tipo: 'guardar', datos: medicoForm });
 
       component.onCreate();
 
@@ -314,7 +317,7 @@ describe('MedicoComponent', () => {
 
     it('al aceptar la edición guarda con el id (PUT) y avisa "Datos actualizados"', () => {
       srvMedico.guardar.mockReturnValue(of({}));
-      cerrarDialogoCon(medicoForm);
+      cerrarDialogoCon({ tipo: 'guardar', datos: medicoForm });
 
       component.onEdit(1);
       srvMedico.medicoPorId.value.set({ data: medico });
@@ -328,18 +331,71 @@ describe('MedicoComponent', () => {
       );
     });
 
-    it('si la búsqueda falla registra el error y alerta al usuario', () => {
-      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-      const alerta = vi.spyOn(window, 'alert').mockImplementation(() => {});
-
+    it('si la búsqueda falla muestra el error en un diálogo', () => {
       component.onEdit(99);
       srvMedico.medicoPorId.error.set(new Error('404'));
       srvMedico.medicoPorId.status.set('error');
       TestBed.tick();
 
-      expect(consoleError).toHaveBeenCalledWith('No se pudo buscar el médico con ID 99:', expect.any(Error));
-      expect(alerta).toHaveBeenCalledWith('No se pudo cargar el médico');
-      expect(dialogOpen).not.toHaveBeenCalled();
+      expect(dialogOpen).toHaveBeenLastCalledWith(
+        DialogoGeneral,
+        expect.objectContaining({ data: expect.objectContaining({ icono: 'error', texto: '404' }) }),
+      );
+      expect(dialogOpen).not.toHaveBeenCalledWith(FrmMedico, expect.anything());
+    });
+  });
+
+  describe('detalle, eliminación y restablecimiento', () => {
+    it('onInfo() abre el formulario de detalle después de cargar el médico', () => {
+      component.onInfo(1);
+      srvMedico.medicoPorId.value.set({ data: medico });
+      srvMedico.medicoPorId.status.set('resolved');
+      TestBed.tick();
+
+      expect(dialogOpen).toHaveBeenCalledWith(
+        FrmMedico,
+        expect.objectContaining({
+          data: { title: 'Detalle del médico', data: medico, info: true },
+        }),
+      );
+    });
+
+    it('onDelete() solicita confirmación y elimina el médico al confirmar', () => {
+      srvMedico.eliminar.mockReturnValue(of({}));
+      cerrarDialogoCon(true);
+
+      component.onDelete(medico);
+
+      expect(dialogOpen).toHaveBeenCalledWith(
+        DialogoGeneral,
+        expect.objectContaining({
+          data: expect.objectContaining({
+            texto: '¿Está seguro de eliminar al médico Ana Médica?',
+            textoAceptar: 'Eliminar',
+          }),
+        }),
+      );
+      expect(srvMedico.eliminar).toHaveBeenCalledWith(1);
+    });
+
+    it('onResetPassw() abre el formulario de contraseña temporal y usa usuario_id', () => {
+      srvMedico.resetearPassword.mockReturnValue(of({}));
+      cerrarDialogoCon({ tipo: 'reset', password: 'Temporal123' });
+
+      component.onResetPassw({ ...medico, usuario_id: 14 });
+
+      expect(dialogOpen).toHaveBeenCalledWith(
+        FrmMedico,
+        expect.objectContaining({
+          data: {
+            title: 'Restablecer contraseña',
+            data: { ...medico, usuario_id: 14 },
+            info: false,
+            resetPassword: true,
+          },
+        }),
+      );
+      expect(srvMedico.resetearPassword).toHaveBeenCalledWith(14, 'Temporal123');
     });
   });
 

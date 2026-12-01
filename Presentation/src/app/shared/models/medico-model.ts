@@ -9,6 +9,11 @@ export interface MedicoModel {
   username?: string;
   password?: string;
 }
+
+export type ResultadoFrmMedico =
+  | { tipo: 'guardar'; datos: MedicoCreateInput }
+  | { tipo: 'reset'; password: string };
+
 export type MedicoCreateInput = Omit<MedicoModel, 'id' | 'usuario_id' | 'especialidad_nombre'>;
 export type MedicoUpdateInput = Omit<MedicoModel, 
   'usuario_id' | 'especialidad_nombre' | 'licencia'> & { id: number };

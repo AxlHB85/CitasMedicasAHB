@@ -184,5 +184,28 @@ describe('MedicoService', () => {
 
       expect(status).toBe(409);
     });
+
+    it('elimina un médico por su id', () => {
+      let response: unknown;
+      service.eliminar(5).subscribe((result) => (response = result));
+
+      const request = httpTesting.expectOne(`${API}/medicos/5`);
+      expect(request.request.method).toBe('DELETE');
+      request.flush({ message: 'Médico eliminado.' });
+
+      expect(response).toEqual({ message: 'Médico eliminado.' });
+    });
+
+    it('restablece la contraseña usando el usuario_id asociado', () => {
+      let response: unknown;
+      service.resetearPassword(12, 'Temporal123').subscribe((result) => (response = result));
+
+      const request = httpTesting.expectOne(`${API}/usuarios/reset-password/12`);
+      expect(request.request.method).toBe('PATCH');
+      expect(request.request.body).toEqual({ password: 'Temporal123' });
+      request.flush({ message: 'Contraseña temporal asignada correctamente.' });
+
+      expect(response).toEqual({ message: 'Contraseña temporal asignada correctamente.' });
+    });
   });
 });
